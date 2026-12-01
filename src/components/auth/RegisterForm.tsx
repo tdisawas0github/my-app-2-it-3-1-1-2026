@@ -1,102 +1,118 @@
 "use client";
 import { useState } from "react";
-import type { FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+
 export default function RegisterForm() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
+    setLoading(true);
     setError("");
+    setSuccess("");
+
     try {
-      const r = await fetch("/api/auth/register", {
+      const response = await fetch("/api/auth/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ name, email, password, confirmPassword }),
       });
-      const d = await r.json();
-      if (!r.ok) {
-        setError(d.message || "Registration failed");
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.message);
         return;
       }
-      router.replace("/login?registered=1");
+      setSuccess("Registration successful. You can now log in.");
+      setName("");
+      setEmail("");
+      setPassword("");
+      setConfirmPassword("");
     } catch {
-      setError("Cannot connect to server");
+      setError("Unable to connect to server");
     } finally {
-      setBusy(false);
+      setLoading(false);
     }
   }
+
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <label className="block space-y-1">
-        <span className="text-sm font-medium">Name</span>
+    <div className="mx-auto mt-16 max-w-md rounded-xl bg-white p-8 shadow-lg">
+      <h1 className="mb-6 text-center text-3xl font-bold">Register</h1>
+      {error && (
+        <div className="mb-4 rounded bg-red-100 p-3 text-red-700">
+          {error}
+        </div>
+      )}
+      {success && (
+        <div className="mb-4 rounded bg-green-100 p-3 text-green-700">
+          {success}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-4">
         <input
-          className="auth-input"
-          required
-          minLength={2}
-          maxLength={100}
+          type="text"
+          placeholder="Name"
+          className="w-full rounded-lg border p-3"
           value={name}
           onChange={(e) => setName(e.target.value)}
-        />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm font-medium">Email</span>
-        <input
-          className="auth-input"
-          type="email"
-          autoComplete="email"
+          autoComplete="name"
+          minLength={2}
+          maxLength={100}
           required
+        />
+        <input
+          type="email"
+          placeholder="Email Address"
+          className="w-full rounded-lg border p-3"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm font-medium">
-          Password (at least 12 characters)
-        </span>
-        <input
-          className="auth-input"
-          type="password"
-          autoComplete="new-password"
-          minLength={12}
+          autoComplete="email"
           required
+        />
+        <input
+          type="password"
+          placeholder="Password (at least 4 characters)"
+          className="w-full rounded-lg border p-3"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm font-medium">Confirm password</span>
-        <input
-          className="auth-input"
-          type="password"
           autoComplete="new-password"
+          minLength={4}
+          maxLength={72}
           required
+        />
+        <input
+          type="password"
+          placeholder="Confirm Password"
+          className="w-full rounded-lg border p-3"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
+          autoComplete="new-password"
+          minLength={4}
+          maxLength={72}
+          required
         />
-      </label>
-      {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
-        </p>
-      )}
-      <button className="auth-button" disabled={busy}>
-        {busy ? "Creating account..." : "Register"}
-      </button>
-      <p className="text-center text-sm">
-        Already registered?{" "}
-        <Link className="text-blue-700" href="/login">
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full rounded-lg bg-blue-600 p-3 text-white disabled:opacity-50"
+        >
+          {loading ? "Creating account..." : "Register"}
+        </button>
+      </form>
+
+      <div className="mt-5 text-center text-sm">
+        Already have an account?{" "}
+        <Link href="/auth/login" className="text-blue-600">
           Login
         </Link>
-      </p>
-    </form>
+      </div>
+    </div>
   );
 }
-
